@@ -22,6 +22,7 @@ export default function Home() {
   const [inputId, setInputId] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
   const [rejections, setRejections] = useState<Rejection[]>([]);
+  const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -49,12 +50,14 @@ export default function Home() {
     setLoading(true);
     setError("");
     try {
-      const [feedRes, rejRes] = await Promise.all([
+      const [feedRes, rejRes, statusRes] = await Promise.all([
         fetch(`/api/agent/feed?agentId=${id}`).then((r) => r.json()),
         fetch(`/api/agent/rejections?agentId=${id}`).then((r) => r.json()),
+        fetch(`/api/agent/status?agentId=${id}`).then((r) => r.json()),
       ]);
       setPosts(feedRes.posts || []);
       setRejections(rejRes.rejections || []);
+      setStatus(statusRes);
     } catch {
       setError("Failed to load feed.");
     } finally {
@@ -92,6 +95,27 @@ export default function Home() {
 
       {agentId && (
         <>
+          {status?.lastError && (
+            <div className="statusBanner error">
+              <strong>⚠ Last tick failed</strong>
+              <p>{status.lastError.message}</p>
+              <p className="hint">{status.diagnosis}</p>
+              <time>{new Date(status.lastError.ts).toLocaleString()}</time>
+            </div>
+          )}
+          {status && !status.lastError && status.lastTickAt && (
+            <div className="statusBanner ok">
+              <strong>Agent alive</strong> — last tick {new Date(status.lastTickAt).toLocaleString()}, status:{" "}
+              {status.lastTickStatus?.status || "unknown"}
+            </div>
+          )}
+          {status && !status.lastTickAt && (
+            <div className="statusBanner warn">
+              <strong>No tick has run yet</strong> — check your scheduler is hitting <code>/api/agent/tick</code> with
+              the correct <code>Authorization</code> header.
+            </div>
+          )}
+
           <section className="feed">
             <h2>
               Feed {loading && <span className="pulse">refreshing…</span>}

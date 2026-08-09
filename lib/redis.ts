@@ -18,4 +18,7 @@ export const keys = {
   lastPostAt: (agentId: string) => `agent:${agentId}:lastPostAt`,
   lock: (agentId: string) => `agent:${agentId}:lock`,
   agentIndex: () => `agents:index`,
+  lastTickAt: (agentId: string) => `agent:${agentId}:lastTickAt`,
+  lastTickStatus: (agentId: string) => `agent:${agentId}:lastTickStatus`,
+  lastError: (agentId: string) => `agent:${agentId}:lastError`,
 };

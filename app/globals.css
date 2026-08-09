@@ -114,6 +114,46 @@ h2 {
   color: var(--danger);
 }
 
+.statusBanner {
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+
+.statusBanner.error {
+  background: #2a1414;
+  border: 1px solid #5c2626;
+  color: #fca5a5;
+}
+
+.statusBanner.ok {
+  background: #12251c;
+  border: 1px solid #234a34;
+  color: #a7f3d0;
+}
+
+.statusBanner.warn {
+  background: #2a2414;
+  border: 1px solid #5c4e26;
+  color: #fcd34d;
+}
+
+.statusBanner p {
+  margin: 6px 0;
+}
+
+.statusBanner code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.statusBanner time {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
 .post {
   background: var(--panel);
   border: 1px solid var(--border);
