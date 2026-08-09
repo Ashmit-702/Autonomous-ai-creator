@@ -82,7 +82,7 @@ Copy `.env.example` to `.env.local` for local dev, and set the same keys in **Ve
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-3.6-flash
 TICK_SECRET=some-long-random-string
 MIN_POST_GAP_MINUTES=90
 ```
