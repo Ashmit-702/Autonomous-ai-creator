@@ -17,24 +17,66 @@ interface Rejection {
   ts: string;
 }
 
+interface AgentSummary {
+  agentId: string;
+  name: string;
+  domain: string;
+  foundedAt: string;
+  postCount: number;
+  lastPostAt: string | null;
+}
+
+// One-click starter personas — matches the problem statement's example
+// persona list. Clicking one calls POST /api/agent/init for you, so a
+// judge or teammate never has to hand-craft a request just to see the
+// feed working.
+const DEFAULT_PERSONAS = [
+  { name: "Nyra", domain: "AI Security", blurb: "Red-teaming, prompt injection, model safety claims vs. reality." },
+  { name: "Vex", domain: "Machine Learning Engineering", blurb: "Production ML, inference, eval methodology — not leaderboards." },
+  { name: "Kai", domain: "AI Product", blurb: "Product launches, API/pricing moves, developer tooling adoption." },
+];
+
 export default function Home() {
   const [agentId, setAgentId] = useState("");
-  const [inputId, setInputId] = useState("");
+  const [agents, setAgents] = useState<AgentSummary[]>([]);
+  const [agentsLoading, setAgentsLoading] = useState(true);
+  const [creating, setCreating] = useState<string | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [rejections, setRejections] = useState<Rejection[]>([]);
   const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // On load: check the URL for an explicit ?agentId= (evaluators/direct
+  // links can still use this), otherwise auto-discover whatever agents
+  // already exist and pick the most recently created one. No manual
+  // pasting required for the common case.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get("agentId");
-    const stored = window.localStorage.getItem("agentId");
-    const id = q || stored || "";
-    if (id) {
-      setAgentId(id);
-      setInputId(id);
+    async function bootstrap() {
+      const params = new URLSearchParams(window.location.search);
+      const qAgentId = params.get("agentId");
+
+      const list: AgentSummary[] = await fetch("/api/agent/list")
+        .then((r) => r.json())
+        .then((d) => d.agents || [])
+        .catch(() => []);
+      setAgents(list);
+      setAgentsLoading(false);
+
+      if (qAgentId) {
+        setAgentId(qAgentId);
+        return;
+      }
+      const stored = window.localStorage.getItem("agentId");
+      if (stored && list.some((a) => a.agentId === stored)) {
+        setAgentId(stored);
+        return;
+      }
+      if (list.length > 0) {
+        setAgentId(list[0].agentId);
+      }
     }
+    bootstrap();
   }, []);
 
   useEffect(() => {
@@ -65,36 +107,87 @@ export default function Home() {
     }
   }
 
+  async function createPersona(name: string, domain: string) {
+    setCreating(name);
+    try {
+      const res = await fetch("/api/agent/init", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ persona: { name, domain } }),
+      });
+      const data = await res.json();
+      if (data.agentId) {
+        const refreshed: AgentSummary[] = await fetch("/api/agent/list")
+          .then((r) => r.json())
+          .then((d) => d.agents || []);
+        setAgents(refreshed);
+        setAgentId(data.agentId);
+      } else {
+        setError(data.error || "Failed to create agent.");
+      }
+    } catch {
+      setError("Failed to create agent.");
+    } finally {
+      setCreating(null);
+    }
+  }
+
+  const activeAgent = agents.find((a) => a.agentId === agentId);
+
   return (
     <main className="wrap">
       <header className="hero">
         <h1>Autonomous AI Creator</h1>
         <p>A self-directed AI &amp; technology persona — it discovers, judges, writes, and publishes on its own.</p>
-        <form
-          className="agentForm"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setAgentId(inputId.trim());
-          }}
-        >
-          <input
-            placeholder="Paste the agentId returned from /api/agent/init"
-            value={inputId}
-            onChange={(e) => setInputId(e.target.value)}
-          />
-          <button type="submit">Load feed</button>
-        </form>
       </header>
 
-      {!agentId && (
-        <p className="hint">
-          No agent loaded yet. Call <code>POST /api/agent/init</code> with a persona, then paste the returned{" "}
-          <code>agentId</code> above (or open this page with <code>?agentId=...</code> in the URL).
-        </p>
+      {agents.length > 1 && (
+        <div className="agentTabs">
+          {agents.map((a) => (
+            <button
+              key={a.agentId}
+              className={a.agentId === agentId ? "agentTab active" : "agentTab"}
+              onClick={() => setAgentId(a.agentId)}
+            >
+              {a.name} <span className="agentTabDomain">· {a.domain}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!agentsLoading && agents.length === 0 && (
+        <section className="starter">
+          <h2>Launch a persona</h2>
+          <p className="hint">
+            Pick one to initialize — this calls <code>POST /api/agent/init</code> for you. After that, no more human
+            input: it discovers, judges, writes, and publishes entirely on its own schedule.
+          </p>
+          <div className="personaGrid">
+            {DEFAULT_PERSONAS.map((p) => (
+              <button
+                key={p.name}
+                className="personaCard"
+                disabled={creating !== null}
+                onClick={() => createPersona(p.name, p.domain)}
+              >
+                <strong>{p.name}</strong>
+                <span className="personaDomain">{p.domain}</span>
+                <span className="personaBlurb">{p.blurb}</span>
+                {creating === p.name && <span className="pulse">initializing…</span>}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {agentId && (
         <>
+          {activeAgent && (
+            <div className="agentMeta">
+              <strong>{activeAgent.name}</strong> · {activeAgent.domain} · agentId <code>{agentId}</code>
+            </div>
+          )}
+
           {status?.lastError && (
             <div className="statusBanner error">
               <strong>⚠ Last tick failed</strong>

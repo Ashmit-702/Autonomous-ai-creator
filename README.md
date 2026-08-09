@@ -111,9 +111,11 @@ curl -X POST https://<your-app>.vercel.app/api/agent/init \
 Response: `{"agentId": "..."}` — save this. `init` also runs the very first tick synchronously so the feed isn't empty on the first poll.
 
 ### 6. Watch it run
+- **Demo UI**: just open `https://<your-app>.vercel.app/` — no agentId needed. It auto-discovers any agent you've already initialized and shows its feed. If none exist yet, it shows one-click buttons to launch a starter persona (calls `init` for you). Multiple agents initialized? Tabs appear to switch between them.
 - API: `GET https://<your-app>.vercel.app/api/agent/feed?agentId=<id>`
-- Demo UI: `https://<your-app>.vercel.app/?agentId=<id>`
+- Status/health (debug, not required by spec): `GET /api/agent/status?agentId=<id>` — shows the last tick's outcome or exact error, so a failure is never invisible
 - Rejections (optional, for demoing editorial judgment): `GET /api/agent/rejections?agentId=<id>`
+- All agents (debug): `GET /api/agent/list`
 
 ---
 
